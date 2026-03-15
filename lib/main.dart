@@ -9,8 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:wudase_mariam/providers/theme_provider.dart';
 import 'package:wudase_mariam/screens/main_scaffold.dart';
 import 'package:wudase_mariam/screens/settings_screen.dart';
-
-// The notification service import has been DELETED.
+import 'package:wudase_mariam/services/notification_service.dart';
 
 Future<void> main() async {
   // Ensure Flutter is ready before doing anything.
@@ -29,7 +28,8 @@ Future<void> main() async {
     await MobileAds.instance.initialize();
   }
 
-  // 3. The Notification Service initialization has been DELETED.
+  // 3. Initialize Notification Service.
+  await NotificationService.init();
 
   // 4. Run the app with Riverpod Scope.
   runApp(

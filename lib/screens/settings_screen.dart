@@ -3,14 +3,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wudase_mariam/providers/theme_provider.dart';
 import 'package:wudase_mariam/screens/about_screen.dart';
+import 'package:wudase_mariam/services/notification_service.dart';
 
 final fontSizeProvider = StateProvider<double>((ref) => 18.0);
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  bool _notificationsEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    NotificationService.isReminderEnabled().then((enabled) {
+      if (mounted) setState(() => _notificationsEnabled = enabled);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // Correctly watch the working provider
     final currentTheme = ref.watch(appThemeProvider);
 
@@ -30,6 +46,51 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Settings'), centerTitle: true),
       body: ListView(
         children: [
+          // --- NOTIFICATIONS SECTION ---
+          _SettingsCard(
+            title: 'Notifications',
+            child: Column(
+              children: [
+                SwitchListTile.adaptive(
+                  title: const Text('Daily Prayer Reminder'),
+                  subtitle: const Text('Get reminded at 6:00 AM daily'),
+                  value: _notificationsEnabled,
+                  onChanged: (value) async {
+                    await NotificationService.toggleReminder(value);
+                    setState(() => _notificationsEnabled = value);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(value
+                              ? 'Daily prayer reminder enabled at 6:00 AM'
+                              : 'Daily prayer reminder disabled'),
+                          behavior: SnackBarBehavior.floating,
+                        ),
+                      );
+                    }
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.send_rounded),
+                  title: const Text('Send Test Notification'),
+                  subtitle: const Text('Fire a notification now to test'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () async {
+                    await NotificationService.showTestNotification();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: const Text(
+                            'Test notification sent! Check your notification shade.'),
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+
           // --- THEME SECTION (WITH ALL 4 OPTIONS) ---
           _SettingsCard(
             title: 'Theme',
